@@ -4,3 +4,7 @@ debatclub_config.json
 __pycache__/
 .venv/
 venv/
+.bouw/
+build/
+dist/
+*.spec

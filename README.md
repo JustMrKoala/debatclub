@@ -11,7 +11,19 @@ Het draait volledig lokaal op een (oude) laptop, zonder internet en zonder accou
 * Een **vast tijdstip** (bijvoorbeeld elke donderdag om 15:30 in de aula) staat op de startpagina.
 * Er is bewust **geen ledensysteem**. Wil je komen, dan kom je.
 
-## Starten
+## Starten met de exe (Windows, makkelijkst)
+
+1. Download **Debatclub.exe** bij [Releases](../../releases/latest).
+2. Zet hem in een eigen map, bijvoorbeeld `Documenten\Debatclub`. Naast de exe komen later de instellingen en het archief te staan.
+3. Dubbelklik. Er opent een venster met de adressen en de site opent vanzelf in de browser.
+
+Python is niet nodig. De eerste keer downloadt het programma het spraakmodel (ongeveer 150 MB, in de map `debatclub_data\modellen`). Daarna werkt alles offline.
+
+Windows SmartScreen kan waarschuwen omdat de exe niet ondertekend is. Kies dan **Meer informatie** en **Toch uitvoeren**.
+
+**Laptop zonder internet op school?** Start de exe eerst een keer thuis, zodat het model gedownload wordt. Kopieer daarna de hele map (exe plus `debatclub_data`) naar de schoollaptop.
+
+## Starten met Python
 
 Nodig: Python 3.9 of nieuwer ([python.org](https://www.python.org/downloads/), vink bij installeren "Add Python to PATH" aan).
 
@@ -20,6 +32,8 @@ python debatclub.py
 ```
 
 De eerste keer installeert het programma zelf de benodigde pakketten (`numpy`, `sounddevice`, `faster-whisper`) en downloadt het het spraakmodel (ongeveer 150 MB). Daarna werkt alles offline.
+
+## Adressen
 
 In het venster staan de adressen:
 
@@ -108,3 +122,8 @@ Naast `debatclub.py` komt een map `debatclub_data/` met de database, de verslage
 ## Privacy
 
 Alles blijft op de laptop: er wordt niets naar internet gestuurd (alleen het spraakmodel wordt eenmalig gedownload). Neem een debat alleen op als de sprekers dat goed vinden.
+
+## Zelf de exe bouwen
+
+Dubbelklik `bouw_exe.bat` (Python nodig). De exe komt in `dist\Debatclub.exe`.
+Bij elke nieuwe release op GitHub bouwt GitHub de exe ook automatisch en zet hem bij de release.

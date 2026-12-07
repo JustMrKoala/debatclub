@@ -49,7 +49,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 VERSIE = "1.0.0"
-APP_DIR = Path(__file__).resolve().parent
+BEVROREN = getattr(sys, "frozen", False)          # True als dit de .exe versie is
+# Bij de exe komen config en data naast het .exe bestand, niet in een tijdelijke map.
+APP_DIR = Path(sys.executable).resolve().parent if BEVROREN else Path(__file__).resolve().parent
 DATA = APP_DIR / "debatclub_data"
 CONFIG_PATH = APP_DIR / "debatclub_config.json"
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
@@ -67,6 +69,8 @@ PAKKETTEN = {"numpy": "numpy", "sounddevice": "sounddevice", "faster_whisper": "
 
 
 def installeer_ontbrekende():
+    if BEVROREN:            # in de exe zit alles al ingebouwd
+        return
     missend = [pip for mod, pip in PAKKETTEN.items() if importlib.util.find_spec(mod) is None]
     if not missend:
         return
@@ -1417,6 +1421,7 @@ def main():
     ap.add_argument("--geen-installatie", action="store_true", help="installeer ontbrekende pakketten niet automatisch")
     ap.add_argument("--microfoons", action="store_true", help="toon de beschikbare microfoons en stop")
     ap.add_argument("--zelftest", action="store_true", help="voer de ingebouwde tests uit")
+    ap.add_argument("--geen-browser", action="store_true", help="open de browser niet automatisch (exe versie)")
     args = ap.parse_args()
 
     if args.zelftest:
@@ -1448,7 +1453,10 @@ def main():
     print(f"  Beheer pincode staat in {CONFIG_PATH.name}  (standaard 1234, verander hem!)")
     if AUDIO_FOUT:
         print(f"  Let op: {AUDIO_FOUT}")
-    print("  Stoppen: Ctrl+C\n")
+    print("  Stoppen: Ctrl+C of dit venster sluiten\n")
+    if BEVROREN and not args.geen_browser:
+        import webbrowser
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{poort}")).start()
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
@@ -2173,4 +2181,16 @@ route();
 """
 
 if __name__ == "__main__":
-    main()
+    if BEVROREN:
+        # Laat het venster open bij een fout, zodat je kunt lezen wat er misging.
+        try:
+            main()
+        except SystemExit as e:
+            if e.code not in (0, None):
+                input("\nDruk op Enter om af te sluiten...")
+            raise
+        except Exception:
+            traceback.print_exc()
+            input("\nEr ging iets mis. Druk op Enter om af te sluiten...")
+    else:
+        main()
