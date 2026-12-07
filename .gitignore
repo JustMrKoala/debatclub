@@ -1,0 +1,6 @@
+debatclub_data/
+debatclub_config.json
+*.tmp
+__pycache__/
+.venv/
+venv/
