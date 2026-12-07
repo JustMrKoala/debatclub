@@ -37,8 +37,8 @@ De eerste keer installeert het programma zelf de benodigde pakketten (`numpy`, `
 
 In het venster staan de adressen:
 
-* op de laptop zelf: `http://localhost:8080`
-* op telefoons in hetzelfde wifi netwerk: bijvoorbeeld `http://192.168.1.23:8080`
+* op de laptop zelf: `http://localhost:8321`
+* op telefoons in hetzelfde wifi netwerk: bijvoorbeeld `http://192.168.1.23:8321`
 
 Vraagt Windows om toegang tot het netwerk, kies dan **Toestaan** (privénetwerk), anders kunnen telefoons de site niet openen.
 
@@ -98,7 +98,7 @@ Bij de eerste start komt `debatclub_config.json` naast het programma te staan. H
 
 | Instelling | Betekenis |
 |---|---|
-| `server.poort` | Poort van de website (standaard 8080) |
+| `server.poort` | Poort van de website (standaard 8321) |
 | `whisper.model` | `tiny`, `base` of `small` |
 | `whisper.threads` | Aantal CPU kernen voor Whisper (0 = automatisch) |
 | `audio.drempel` | Minimale geluidssterkte voor spraak; past zich daarnaast zelf aan het ruisniveau aan |

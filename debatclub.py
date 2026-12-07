@@ -8,7 +8,7 @@ Alles in een bestand. Start met:
 
     python debatclub.py
 
-Daarna open je de site op deze laptop (http://localhost:8080) of op een
+Daarna open je de site op deze laptop (http://localhost:8321) of op een
 telefoon in hetzelfde wifi netwerk (het adres staat in het venster).
 
 Wat het doet:
@@ -48,7 +48,7 @@ import wave
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VERSIE = "1.0.0"
+VERSIE = "1.0.1"
 BEVROREN = getattr(sys, "frozen", False)          # True als dit de .exe versie is
 # Bij de exe komen config en data naast het .exe bestand, niet in een tijdelijke map.
 APP_DIR = Path(sys.executable).resolve().parent if BEVROREN else Path(__file__).resolve().parent
@@ -114,7 +114,7 @@ DEFAULTS = {
     "kleuren": {"hoofd": "#1f2a5a", "accent": "#3d6df2"},
     "beheer_pincode": "1234",
     "schema": {"dag": "donderdag", "tijd": "15:30", "duur_minuten": 45, "plek": ""},
-    "server": {"host": "0.0.0.0", "poort": 8080},
+    "server": {"host": "0.0.0.0", "poort": 8321},
     "whisper": {"model": "base", "taal": "nl", "threads": 0, "vooraf_laden": True},
     "audio": {
         "modus": "twee",            # "twee" = twee USB microfoons, "een" = een (laptop)microfoon
@@ -1326,18 +1326,41 @@ def r_beheer_actie(h, actie, body, qs):
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # Op Windows laat SO_REUSEADDR je over een poort van een ander programma heen binden. Niet doen.
+    allow_reuse_address = os.name != "nt"
+
+
+def poort_bezet(poort):
+    """Luistert er al iets op deze poort (ook alleen op localhost, zoals Steam op 8080)?"""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", poort)) == 0
+
+
+def start_server(host, gewenst, pogingen=30):
+    for poort in range(gewenst, gewenst + pogingen):
+        if poort_bezet(poort):
+            continue
+        try:
+            return Server((host, poort), Handler), poort
+        except OSError:
+            continue
+    return None, gewenst
 
 
 def lokale_adressen(poort):
+    """Het adres op het echte (wifi) netwerk. Virtuele adapters (Docker, VirtualBox, VPN) laten we weg."""
+    # Een UDP 'connect' verstuurt niets; het vraagt alleen welk adres Windows voor die route zou gebruiken.
+    for doel in ("8.8.8.8", "192.168.1.1", "10.255.255.255"):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect((doel, 1))
+                ip = s.getsockname()[0]
+            if not ip.startswith(("127.", "169.254.", "0.")):
+                return [f"http://{ip}:{poort}"]
+        except Exception:
+            pass
     ips = set()
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("10.255.255.255", 1))
-        ips.add(s.getsockname()[0])
-        s.close()
-    except Exception:
-        pass
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ips.add(info[4][0])
@@ -1416,7 +1439,7 @@ def zelftest():
 # ===========================================================================
 def main():
     ap = argparse.ArgumentParser(description="Debatclub: stellingen, live debat met spraakherkenning en fact checks.")
-    ap.add_argument("--poort", type=int, help="poort van de website (standaard 8080)")
+    ap.add_argument("--poort", type=int, help="poort van de website (standaard 8321)")
     ap.add_argument("--zonder-audio", action="store_true", help="start zonder microfoons en spraakherkenning")
     ap.add_argument("--geen-installatie", action="store_true", help="installeer ontbrekende pakketten niet automatisch")
     ap.add_argument("--microfoons", action="store_true", help="toon de beschikbare microfoons en stop")
@@ -1436,13 +1459,15 @@ def main():
         return
 
     cfg = laad_config()
-    poort = args.poort or int(cfg["server"]["poort"])
+    gewenst = args.poort or int(cfg["server"]["poort"])
     app = App(cfg, audio=not args.zonder_audio)
-    try:
-        srv = Server((cfg["server"]["host"], poort), Handler)
-    except OSError as e:
-        print(f"Poort {poort} is al in gebruik ({e}). Start met bijvoorbeeld: python debatclub.py --poort 8081")
+    srv, poort = start_server(cfg["server"]["host"], gewenst)
+    if not srv:
+        print(f"Geen vrije poort gevonden vanaf {gewenst}. Start met bijvoorbeeld: python debatclub.py --poort 9123")
         sys.exit(1)
+    if poort != gewenst:
+        print(f"\n  Let op: poort {gewenst} wordt al door een ander programma gebruikt (bijvoorbeeld Steam).")
+        print(f"  De debatclub gebruikt daarom poort {poort}.")
     srv.app = app
     app.adressen = lokale_adressen(poort)
     print()
